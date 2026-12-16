@@ -5,3 +5,5 @@ build/
 .vscode/*
 !.vscode/launch.json
 backend/data/
+cache
+dist
