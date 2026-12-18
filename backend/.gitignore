@@ -35,3 +35,4 @@ data/
 logs/
 
 static/public/
+!static/public/.gitkeep
