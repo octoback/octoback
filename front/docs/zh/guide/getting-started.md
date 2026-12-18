@@ -43,7 +43,8 @@ chmod +x ./octoback
 开发者可以在仓库根目录运行构建脚本。它会构建前端并生成 Windows amd64、Linux amd64、Linux arm64 和 Linux armv7 发布包。
 
 ```powershell
-./scripts/build.ps1
+npm install --prefix scripts
+node scripts/build.mjs
 ```
 
 构建结果写入仓库根目录的 `build/`。生产部署请使用目标平台对应的发布包。

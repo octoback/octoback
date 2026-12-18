@@ -54,14 +54,27 @@ swag init --generalInfo app.go --output docs --parseInternal
 
 ## 发布与构建
 
-在仓库根目录使用 PowerShell 运行脚本：
+准备 Node.js、pnpm 和 Go，在仓库根目录安装脚本依赖并运行：
 
 ```powershell
-./scripts/build.ps1
-./scripts/release.ps1
+npm install --prefix scripts
 ```
 
-`build.ps1` 会构建前端并把 `front/dist` 放入 `backend/static/public`，随后将静态文件嵌入后端程序，生成 Windows amd64、Linux amd64、Linux arm64 和 Linux armv7 发布包。压缩包和按平台展开的目录位于 `build/`；每个平台目录包含后端程序、`etc/` 配置和存在时的 `tools/`。
+`build.mjs` 会构建前端并把 `front/dist` 放入 `backend/static/public`，随后将静态文件嵌入后端程序，生成 Windows amd64、Linux amd64、Linux arm64 和 Linux armv7 发布包。压缩包和按平台展开的目录位于 `build/`；每个平台目录包含后端程序、`etc/` 配置和存在时的 `tools/`。
 
-`release.ps1` 要求 Git 工作区干净，先运行前后端单元测试，再根据当前版本之后的 `feat`、`perf`、`fix` 提交计算版本并生成根目录 `CHANGELOG.md`。确认候选版本后，脚本同步后端与前端版本号，提交发布记录并推送到 `origin`。
+构建发布包时运行：
+
+```powershell
+node scripts/build.mjs
+```
+
+`release.mjs` 要求 Git 工作区干净，先运行前后端单元测试，再根据当前版本之后的 `feat`、`perf`、`fix` 提交计算版本并生成根目录 `CHANGELOG.md`。确认候选版本后，脚本同步后端与前端版本号，提交发布记录并推送到 `origin`。
+
+创建发布记录时运行：
+
+```powershell
+node scripts/release.mjs
+```
+
+脚本自动化测试使用 `node --test scripts/*.test.mjs`。
 

@@ -33,3 +33,5 @@ go.work.sum
 # Runtime data
 data/
 logs/
+
+static/public/
