@@ -48,10 +48,10 @@ COPY --from=backend-build --chown=10001:10001 /out/octoback ./octoback
 
 USER 10001:10001
 
-EXPOSE 3000
+EXPOSE 13000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-    CMD wget -q -O /dev/null http://127.0.0.1:3000/ || exit 1
+    CMD wget -q -O /dev/null http://127.0.0.1:13000/ || exit 1
 
 ENTRYPOINT ["/usr/bin/dumb-init", "--"]
-CMD ["/app/octoback"]
+CMD ["/app/octoback", "-port", ":13000"]

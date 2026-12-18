@@ -85,7 +85,7 @@ jobs:
           IMAGE_TAGS: ${{ steps.metadata.outputs.tags }}
         run: |
           image="${IMAGE_TAGS%%$'\n'*}"
-          docker run --detach --name octoback-smoke --publish 127.0.0.1:13000:3000 "$image"
+          docker run --detach --name octoback-smoke --publish 127.0.0.1:13000:13000 "$image"
           for attempt in {1..60}; do
             if curl --fail --silent --max-time 3 --output /dev/null http://127.0.0.1:13000/; then
               exit 0

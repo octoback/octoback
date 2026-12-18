@@ -6,3 +6,4 @@ services:
       - "13000:13000"
     volumes:
       - /data/octoback/data:/app/data
+      - /data/octoback/logs:/app/logs

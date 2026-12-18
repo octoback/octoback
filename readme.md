@@ -50,15 +50,16 @@ swag init --generalInfo app.go --output docs --parseInternal
 
 ## Docker 部署
 
-Docker 镜像提供 `linux/amd64` 和 `linux/arm64` 版本。仓库中的 [compose.yaml](compose.yaml) 会从 Docker Hub 拉取 `octoback/octoback:latest`，并使用 Docker 卷保存数据库及日志。
+Docker 镜像提供 `linux/amd64` 和 `linux/arm64` 版本。仓库中的 [docker/run/compose.yaml](docker/run/compose.yaml) 会从 Docker Hub 拉取 `octoback/octoback:latest`，并将数据库和日志保存到 `/data/octoback` 目录。
 
-在仓库根目录运行以下命令启动服务：
+首次启动时，设置数据目录的读写权限，再在仓库根目录运行以下命令启动服务：
 
 ```shell
-docker compose up -d
+sudo install -d -o 10001 -g 10001 /data/octoback/data /data/octoback/logs
+docker compose -f docker/run/compose.yaml up -d
 ```
 
-打开 <http://127.0.0.1:3000> 访问 OctoBack。更新镜像时运行 `docker compose pull`，然后再次运行 `docker compose up -d`。
+打开 <http://127.0.0.1:13000> 访问 OctoBack。更新镜像时运行 `docker compose -f docker/run/compose.yaml pull`，然后再次运行 `docker compose -f docker/run/compose.yaml up -d`。
 
 推送到 `main` 分支后，GitHub Actions 会自动构建并发布 `latest`、`main` 和当前提交对应的镜像标签。推送 `v` 开头的版本标签后，会发布对应的版本号镜像。Pull request 会运行 Go 静态检查、构建镜像并验证容器启动。
 
