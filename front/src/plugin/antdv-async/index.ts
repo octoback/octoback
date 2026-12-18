@@ -41,7 +41,7 @@ export default {
 
     app.component(
       "ASpin",
-      defineAsyncComponent(() => import("ant-design-vue/es/spin/spin.js"))
+      defineAsyncComponent(() => import("ant-design-vue/es/spin/Spin.js"))
     );
     app.component(
       "AAutoComplete",
