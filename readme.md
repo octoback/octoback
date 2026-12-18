@@ -48,6 +48,22 @@
 swag init --generalInfo app.go --output docs --parseInternal
 ```
 
+## Docker 部署
+
+Docker 镜像提供 `linux/amd64` 和 `linux/arm64` 版本。仓库中的 [compose.yaml](compose.yaml) 会从 Docker Hub 拉取 `octoback/octoback:latest`，并使用 Docker 卷保存数据库及日志。
+
+在仓库根目录运行以下命令启动服务：
+
+```shell
+docker compose up -d
+```
+
+打开 <http://127.0.0.1:3000> 访问 OctoBack。更新镜像时运行 `docker compose pull`，然后再次运行 `docker compose up -d`。
+
+推送到 `main` 分支后，GitHub Actions 会自动构建并发布 `latest`、`main` 和当前提交对应的镜像标签。推送 `v` 开头的版本标签后，会发布对应的版本号镜像。Pull request 会运行 Go 静态检查、构建镜像并验证容器启动。
+
+请在 GitHub 仓库的 Actions secrets 中设置 `DOCKERHUB_USERNAME` 和 `DOCKERHUB_PASSWORD`，用于登录 Docker Hub 并推送镜像。
+
 ## 终端管理
 
 在 `backend` 目录运行 `go run . --admin` 可进入终端管理界面。选择“重置用户密码”后输入用户名和新密码，选择“退出”返回命令行；管理模式不会启动 Web 服务。

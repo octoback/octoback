@@ -1,37 +1,57 @@
-# Building the binary of the App
-FROM golang:1.26-alpine AS build
+FROM --platform=$BUILDPLATFORM node:22-bookworm-slim AS frontend-build
 
-# `boilerplate` should be replaced with your project name
-WORKDIR /go/src/boilerplate
+WORKDIR /src/front
 
-# Copy all the Code and stuff to compile everything
-COPY . .
+RUN corepack enable \
+    && corepack prepare pnpm@10.33.4 --activate
 
-# Downloads all the dependencies in advance (could be left out, but it's more clear this way)
+COPY front/package.json front/pnpm-lock.yaml front/.npmrc ./
+RUN pnpm install --frozen-lockfile
+
+COPY front/ ./
+RUN pnpm run build
+
+FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS backend-build
+
+WORKDIR /src/backend
+
+COPY backend/go.mod backend/go.sum ./
 RUN go mod download
 
-# Builds the application as a staticly linked one, to allow it to run on alpine
-RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -a -installsuffix cgo -o app .
+COPY backend/ ./
+RUN rm -rf ./static/public \
+    && mkdir -p ./static/public
+COPY --from=frontend-build /src/front/dist/ ./static/public/
 
+ARG TARGETOS
+ARG TARGETARCH
 
-# Moving the binary to the 'final Image' to make it smaller
-FROM alpine:latest as release
+RUN CGO_ENABLED=0 \
+    GOOS=$TARGETOS \
+    GOARCH=$TARGETARCH \
+    go build -trimpath -buildvcs=false -o /out/octoback .
+
+FROM alpine:3.23 AS release
 
 WORKDIR /app
 
-# Create the `public` dir and copy all the assets into it
-RUN mkdir ./static
-COPY ./static ./static
+ENV APP_MODE=prod
 
-# `boilerplate` should be replaced here as well
-COPY --from=build /go/src/boilerplate/app .
+RUN apk add --no-cache ca-certificates dumb-init openssh-client \
+    && addgroup -S -g 10001 octoback \
+    && adduser -S -D -H -u 10001 -G octoback octoback \
+    && mkdir -p /app/data /app/logs \
+    && chown -R 10001:10001 /app
 
-# Add packages
-RUN apk -U upgrade \
-    && apk add --no-cache dumb-init ca-certificates \
-    && chmod +x /app/app
+COPY --from=backend-build --chown=10001:10001 /src/backend/etc/ ./etc/
+COPY --from=backend-build --chown=10001:10001 /out/octoback ./octoback
 
-# Exposes port 3000 because our program listens on that port
+USER 10001:10001
+
 EXPOSE 3000
 
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD wget -q -O /dev/null http://127.0.0.1:3000/ || exit 1
+
 ENTRYPOINT ["/usr/bin/dumb-init", "--"]
+CMD ["/app/octoback"]

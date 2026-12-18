@@ -1,0 +1,101 @@
+name: Docker Hub
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - v*
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend-check:
+    name: 后端静态检查
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v7
+
+      - name: 安装 Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: 检查 Go 代码
+        run: go vet ./...
+
+  docker:
+    name: 构建并发布 Docker 镜像
+    needs: backend-check
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v7
+
+      - name: 安装 QEMU
+        uses: docker/setup-qemu-action@v4
+
+      - name: 配置 Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: 登录 Docker Hub
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_PASSWORD }}
+
+      - name: 生成镜像标签和元数据
+        id: metadata
+        uses: docker/metadata-action@v6
+        with:
+          images: octoback/octoback
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=ci,enable=${{ github.event_name == 'pull_request' }}
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+            type=sha
+
+      - name: 构建并发布镜像
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: backend/Dockerfile
+          platforms: ${{ github.event_name == 'pull_request' && 'linux/amd64' || 'linux/amd64,linux/arm64' }}
+          push: ${{ github.event_name != 'pull_request' }}
+          load: ${{ github.event_name == 'pull_request' }}
+          tags: ${{ steps.metadata.outputs.tags }}
+          labels: ${{ steps.metadata.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: 启动镜像并检查服务
+        env:
+          IMAGE_TAGS: ${{ steps.metadata.outputs.tags }}
+        run: |
+          image="${IMAGE_TAGS%%$'\n'*}"
+          docker run --detach --name octoback-smoke --publish 127.0.0.1:13000:3000 "$image"
+          for attempt in {1..60}; do
+            if curl --fail --silent --max-time 3 --output /dev/null http://127.0.0.1:13000/; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs octoback-smoke
+          exit 1
+        shell: bash
+
+      - name: 清理测试容器
+        if: always()
+        run: docker rm --force octoback-smoke 2>/dev/null || true

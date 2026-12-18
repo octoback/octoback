@@ -1,7 +1,7 @@
 name: OctoBack
 mode: dev
 server:
-  port: ":3000"
+  port: ":13000"
 database:
   path: "./data/db.sqlite"
 auth:

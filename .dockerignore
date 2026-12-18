@@ -1,0 +1,11 @@
+.git
+.history
+.vscode
+**/node_modules
+**/dist
+build
+backend/data
+backend/logs
+backend/__debug_bin*
+backend/etc/sys.keys
+backend/static/public

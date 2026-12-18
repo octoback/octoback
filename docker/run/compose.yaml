@@ -1,0 +1,8 @@
+services:
+  octoback:
+    image: octoback/octoback:latest
+    restart: unless-stopped
+    ports:
+      - "13000:13000"
+    volumes:
+      - /data/octoback/data:/app/data

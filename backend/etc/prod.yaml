@@ -1,6 +1,6 @@
 mode: prod
 server:
-  port: ":3000"
+  port: ":13000"
 auth:
   tokenTTL: "168h"
 log:
